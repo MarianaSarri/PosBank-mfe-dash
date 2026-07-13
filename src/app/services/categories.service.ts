@@ -1,32 +1,17 @@
-import { Injectable } from '@angular/core';
-import { Category, CategoriesResult } from '../models/transaction.model';
+import { inject, Injectable } from '@angular/core';
+import {Category } from '../models/transaction.model';
+import { environment } from '../../env/environment.development';
+import {  Observable } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CategoriesService {
-  private categories: CategoriesResult = {
-    categoriesExpense: [
-      { id: 1, name: 'Alimentação' },
-      { id: 2, name: 'Receita' },
-      { id: 3, name: 'Saúde' },
-      { id: 4, name: 'Contas' },
-    ],
-    categoriesIncome: [
-      { id: 1, name: 'Salário' },
-      { id: 2, name: 'Bônus' },
-      { id: 3, name: 'Investimentos' },
-    ],
-  };
-
+  private http = inject(HttpClient);
   constructor() {}
 
-  getCategories(): CategoriesResult {
-    return this.categories;
-  }
-
-  getCategoryName(categoryId: number, type: 'income' | 'expense'): string | undefined {
-    const list = type === 'income' ? this.categories.categoriesIncome : this.categories.categoriesExpense;
-    return list.find(c => c.id === categoryId)?.name;
+  getCategories(): Observable<Category[]> {
+    return this.http.get<Category[]>(environment.apiUrl + '/category')
   }
 }

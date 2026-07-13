@@ -1,59 +1,97 @@
-# MfeDashboard
+# PosBank MFE Dashboard
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.14.
+Microfrontend de dashboard do PosBank, construído com Angular 21 e Native Federation.
 
-## Development server
+Este projeto expõe a rota remota de dashboard para ser consumida pelo shell/container da plataforma.
 
-To start a local development server, run:
+## Tecnologias
 
-```bash
-ng serve
-```
+- Angular 21
+- Native Federation (`@angular-architects/native-federation`)
+- NgRx Store + Effects
+- ApexCharts (`apexcharts` + `ng-apexcharts`)
+- Vitest (testes unitários)
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Requisitos
 
-## Code scaffolding
+- Node.js `>= 22`
+- npm `>= 11`
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Instalação
 
 ```bash
-ng generate --help
+npm install
 ```
 
-## Building
-
-To build the project run:
+## Como executar localmente
 
 ```bash
-ng build
+npm start
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+- Servidor local: `http://localhost:4203`
+- O projeto usa configuração de `serve` com Native Federation e headers CORS/no-cache para facilitar integração entre MFEs.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Scripts disponíveis
 
 ```bash
-ng test
+npm start      # sobe a aplicação em modo desenvolvimento
+npm run build  # gera build de produção em dist/mfe-dashboard
+npm run watch  # build em modo watch (development)
+npm test       # executa testes unitários
 ```
 
-## Running end-to-end tests
+## Arquitetura (resumo)
 
-For end-to-end (e2e) testing, run:
+```text
+src/app/
+	dashboard/                  # feature principal do dashboard
+	models/                     # tipagens de domínio
+	services/                   # acesso a dados HTTP
+	state/transactions/         # ações, reducer, selectors, effects
+src/env/                      # variáveis de ambiente
+```
+
+## Roteamento
+
+- Rota inicial redireciona para `/dashboard`.
+- A feature de dashboard é carregada por lazy loading.
+
+## Exposição via Federation
+
+Em `federation.config.js`, este MFE expõe:
+
+- `./DashboardRoute` -> `./src/app/dashboard/dashboard-remote.module.ts`
+
+Nome do remote:
+
+- `mfeDashboard`
+
+## Dados e cache
+
+- A URL base da API está em `src/env/environment*.ts`.
+- Transações podem ser cacheadas em `localStorage` na chave:
+	- `pos-bank-transactions`
+
+## Build
 
 ```bash
-ng e2e
+npm run build
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Saída padrão:
 
-## Additional Resources
+- `dist/mfe-dashboard`
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Testes
+
+```bash
+npm test
+```
+
+O projeto está configurado para testes unitários com Vitest através do builder do Angular.
+
+## Observações
+
+- O projeto usa Angular standalone (v20+), com roteamento e providers por feature.
+- Integrações com o shell host dependem da configuração de federation no ambiente consumidor.

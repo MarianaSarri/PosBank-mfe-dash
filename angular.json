@@ -2,7 +2,8 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": false
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -18,11 +19,62 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-builders/custom-webpack:browser",
+          "builder": "@angular-architects/native-federation:build",
           "options": {
+            "globalHeaders": {
+              "Cache-Control": "no-store, no-cache, must-revalidate",
+              "Pragma": "no-cache",
+              "Expires": "0",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+              "Access-Control-Allow-Headers": "X-Requested-With, content-type, Authorization"
+            }
+          },
+          "configurations": {
+            "production": {
+              "prerender": false,
+              "target": "mfe-dashboard:esbuild:production",
+                "fileReplacements": [
+                {
+                  "replace": "src/env/environment.development.ts",
+                  "with": "src/env/environment.ts"
+                }
+              ]
+            },
+            "development": {
+              "target": "mfe-dashboard:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "mfe-dashboard:serve-original:development",
+            "rebuildDelay": 500,
+            "dev": true,
+            "cacheExternalArtifacts": false,
+            "port": 4203,
+            "globalHeaders": {
+              "Cache-Control": "no-store, no-cache, must-revalidate",
+              "Pragma": "no-cache",
+              "Expires": "0",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+              "Access-Control-Allow-Headers": "X-Requested-With, content-type, Authorization"
+            }
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
+        },
+        "esbuild": {
+          "builder": "@angular/build:application",
+          "options": {
+            "scripts": [ "node_modules/apexcharts/dist/apexcharts.min.js"],
             "outputPath": "dist/mfe-dashboard",
             "index": "src/index.html",
-            "main": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -31,12 +83,9 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ],
-            "customWebpackConfig": {
-              "path": "webpack.config.js"
-            }
+            "styles": ["src/styles.scss"],
+            "polyfills": ["es-module-shims"],
+            "browser": "src/main.ts"
           },
           "configurations": {
             "production": {
@@ -62,20 +111,20 @@
           },
           "defaultConfiguration": "production"
         },
-        "serve": {
-          "builder": "@angular-builders/custom-webpack:dev-server",
+        "serve-original": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4203
+          },
           "configurations": {
             "production": {
-              "buildTarget": "mfe-dashboard:build:production"
+              "buildTarget": "mfe-dashboard:esbuild:production"
             },
             "development": {
-              "buildTarget": "mfe-dashboard:build:development"
+              "buildTarget": "mfe-dashboard:esbuild:development"
             }
           },
           "defaultConfiguration": "development"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test"
         }
       }
     }

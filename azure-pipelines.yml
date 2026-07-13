@@ -1,0 +1,30 @@
+trigger:
+  - main
+
+variables:
+  # Set this value as a secret pipeline variable in Azure DevOps, not in YAML.
+  projectRoot: '.' # Assuming mfe-dashboard is the repository root
+  nodeVersion: '20.x'
+ 
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '$(nodeVersion)'
+    displayName: 'Install Node.js'
+
+  - script: |
+      # No need to change directory if projectRoot is '.'
+      npm ci
+      npm run build -- --configuration=production
+    displayName: 'npm ci and build SPA'
+
+  - task: AzureStaticWebApp@0
+    inputs:
+      app_location: '.' # The app is at the repository root
+      api_location: ''
+      output_location: 'dist/mfe-dashboard/browser'
+      azure_static_web_apps_api_token: $(deployment_token)
+    displayName: 'Deploy to Azure Static Web Apps'

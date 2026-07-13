@@ -1,49 +1,51 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { Transaction, TransactionInput } from '../models/transaction.model';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable, of, tap } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../env/environment';
+import { Transaction } from '../models/transaction.model';
 
-const INITIAL_TRANSACTIONS: Transaction[] = [
-  { id: 1, description: 'Supermercado Silva', category: 1, value: -350.0, date: '2026-03-10', type: 'expense' },
-  { id: 2, description: 'Salário', category: 2, value: 5000.0, date: '2026-03-01', type: 'income' },
-  { id: 3, description: 'Farmácia Central', category: 3, value: -120.0, date: '2026-02-28', type: 'expense' },
-  { id: 4, description: 'Restaurante do Porto', category: 1, value: -180.0, date: '2026-02-27', type: 'expense' },
-  { id: 5, description: 'Freelance Tech', category: 2, value: 1500.0, date: '2026-02-25', type: 'income' },
-  { id: 6, description: 'Conta de Luz', category: 4, value: -250.0, date: '2026-02-20', type: 'expense' },
-];
+const TRANSACTIONS_STORAGE_KEY = 'pos-bank-transactions';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TransactionsService {
-  private transactionsSubject = new BehaviorSubject<Transaction[]>(INITIAL_TRANSACTIONS);
-  public transactions$ = this.transactionsSubject.asObservable();
 
-  constructor() {}
+  private http = inject(HttpClient);
+
+  private getFromStorage(): Transaction[] {
+    const data = localStorage.getItem(TRANSACTIONS_STORAGE_KEY);
+
+    if (!data) {
+      return [];
+    }
+
+    try {
+      return JSON.parse(data) as Transaction[];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveToStorage(transactions: Transaction[]): void {
+    localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions));
+  }
 
   getTransactions(): Observable<Transaction[]> {
-    return this.transactions$;
-  }
+    const cachedTransactions = this.getFromStorage();
 
-  getCurrentTransactions(): Transaction[] {
-    return this.transactionsSubject.value;
-  }
+    if (cachedTransactions.length > 0) {
+      return of(cachedTransactions);
+    }
 
-  addTransaction(input: TransactionInput): void {
-    const current = this.transactionsSubject.value;
-    const nextId = current.reduce((max, t) => Math.max(max, t.id), 0) + 1;
-    const newTransaction: Transaction = { id: nextId, ...input };
-    this.transactionsSubject.next([newTransaction, ...current]);
-  }
+    let params = new HttpParams()
 
-  updateTransaction(id: number, input: TransactionInput): void {
-    const current = this.transactionsSubject.value;
-    const updated = current.map(t => (t.id === id ? { ...t, ...input } : t));
-    this.transactionsSubject.next(updated);
-  }
-
-  deleteTransaction(id: number): void {
-    const current = this.transactionsSubject.value;
-    const filtered = current.filter(t => t.id !== id);
-    this.transactionsSubject.next(filtered);
+    return this.http.get<Transaction[]>(environment.apiUrl + '/transactions', { params, observe: 'response' }).pipe(
+      map(response => {
+        const transactions = response.body || [];
+        return transactions;
+      }),
+      tap((transactions) => this.saveToStorage(transactions))
+    );
   }
 }
